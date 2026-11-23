@@ -1,51 +1,97 @@
-"""Interfata web pentru metoda combinata a tangentei.
-
-Pornire:
-    streamlit run app.py
-"""
+"""Interfata Streamlit pentru metode numerice."""
 
 from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
+import sympy as sp
 
-from algorithm import combined_tangent
-from expressions import compile_expression
+from algorithm import combined_tangent, modified_newton_system, newton_system
+from expressions import compile_expression, compile_system_expression
 
 
-st.set_page_config(page_title="Metoda combinata a tangentei", page_icon="∑", layout="wide")
-st.title("Metoda combinată a tangentei")
-st.write(
-    "Aproximează numeric soluția ecuației **f(x) = 0** folosind formula din suportul de curs."
+st.set_page_config(
+    page_title="Metode numerice",
+    page_icon="∑",
+    layout="wide",
 )
 
 with st.sidebar:
-    st.header("Date de intrare")
-    function_text = st.text_input("f(x)", value="x^2 - 2", help="Exemple: x^2 - 2, cos(x) - x")
-    derivative_text = st.text_input("f'(x)", value="2*x", help="Derivata lui f(x), calculată sau introdusă manual.")
-    col_a, col_b = st.columns(2)
-    with col_a:
-        a = st.number_input("a", value=1.0, format="%.12g")
-    with col_b:
-        b = st.number_input("b", value=2.0, format="%.12g")
-    x0 = st.number_input("x₀", value=2.0, format="%.12g")
-    eps = st.number_input("ε", min_value=1e-15, value=1e-10, format="%.1e")
-    max_iterations = st.number_input("Iterații maxime", min_value=1, max_value=10000, value=100, step=1)
-    run = st.button("Calculează", type="primary", use_container_width=True)
+    st.title("Metode numerice")
+    st.caption("Alege metoda de calcul")
+    method = st.radio(
+        "Metoda",
+        (
+            "Rădăcină - metoda combinată",
+            "Sistem - metoda Newton",
+            "Sistem - metoda Newton modificată",
+        ),
+        label_visibility="collapsed",
+    )
 
-st.markdown(
-    """
-    **Sintaxă acceptată:** `+`, `-`, `*`, `/`, `^`, paranteze, `sqrt`, `sin`, `cos`,
-    `tan`, `exp`, `log`, `abs`, `pi`, `e`. Variabila este `x`.
-    """
-)
 
-if run:
+def render_root_method() -> None:
+    st.title("Metoda combinată a tangentei")
+    st.write(
+        "Aproximarea rădăcinii ecuației **f(x) = 0** "
+        "folosind formula din suportul de curs."
+    )
+
+    with st.container(border=True):
+        col1, col2 = st.columns(2)
+        with col1:
+            function_text = st.text_input(
+                "f(x)",
+                value="x^2 - 2",
+                help="Exemple: x^2 - 2, cos(x) - x",
+            )
+        with col2:
+            derivative_text = st.text_input(
+                "f'(x)",
+                value="2*x",
+                help="Introdu derivata lui f(x).",
+            )
+
+        col_a, col_b, col_x0 = st.columns(3)
+        with col_a:
+            a = st.number_input("Limita a", value=1.0, format="%.12g")
+        with col_b:
+            b = st.number_input("Limita b", value=2.0, format="%.12g")
+        with col_x0:
+            x0 = st.number_input("Valoarea inițială x₀", value=2.0, format="%.12g")
+
+        col_eps, col_n = st.columns(2)
+        with col_eps:
+            eps = st.number_input(
+                "Toleranța ε",
+                min_value=1e-15,
+                value=1e-10,
+                format="%.1e",
+            )
+        with col_n:
+            max_iterations = st.number_input(
+                "Iterații maxime",
+                min_value=1,
+                max_value=10000,
+                value=100,
+                step=1,
+            )
+
+        run = st.button("Calculează rădăcina", type="primary", width="stretch")
+
+    st.caption(
+        "Sintaxă: +, -, *, /, ^, paranteze, sqrt, sin, cos, tan, exp, log, abs, pi, e."
+    )
+
+    if not run:
+        return
+
     try:
         if a >= b:
             raise ValueError("Trebuie să fie a < b.")
         if not a <= x0 <= b:
             raise ValueError("Valoarea x₀ trebuie să aparțină intervalului [a, b].")
+
         f_expression, f = compile_expression(function_text)
         derivative_expression, derivative = compile_expression(derivative_text)
         result = combined_tangent(
@@ -57,68 +103,205 @@ if run:
         )
     except (ValueError, ZeroDivisionError) as error:
         st.error(str(error))
+        return
+
+    if result.converged:
+        st.success(result.message)
     else:
-        if result.converged:
-            st.success(result.message)
-        else:
-            st.warning(result.message)
+        st.warning(result.message)
 
-        metric_1, metric_2, metric_3 = st.columns(3)
-        metric_1.metric("Aproximarea rădăcinii", f"{result.root:.15g}")
-        metric_2.metric("f(x)", f"{result.iterations[-1].fx:.3e}")
-        metric_3.metric("Iterații efectuate", len(result.iterations))
+    metric_1, metric_2, metric_3 = st.columns(3)
+    metric_1.metric("Aproximarea rădăcinii", f"{result.root:.15g}")
+    metric_2.metric("f(x)", f"{result.iterations[-1].fx:.3e}")
+    metric_3.metric("Iterații efectuate", len(result.iterations))
 
-        st.subheader("Expresiile interpretate")
-        st.latex(f"f(x) = {f_expression}")
-        st.latex(f"f'(x) = {derivative_expression}")
+    st.subheader("Expresiile interpretate")
+    st.latex(f"f(x) = {f_expression}")
+    st.latex(f"f'(x) = {derivative_expression}")
 
-        table = pd.DataFrame(
-            [
-                {
-                    "n": row.n,
-                    "x[n]": row.x,
-                    "f(x[n])": row.fx,
-                    "y[n] = x[n-1] - f/f'": row.correction_point,
-                    "f(y[n])": row.correction_value,
-                    "|x[n] - x[n-1]|": row.difference,
-                }
-                for row in result.iterations
-            ]
-        )
-        st.subheader("Tabelul iterațiilor")
-        st.dataframe(
-            table.style.format(
-                {
-                    "x[n]": "{:.15g}",
-                    "f(x[n])": "{:.6e}",
-                    "y[n] = x[n-1] - f/f'": "{:.15g}",
-                    "f(y[n])": "{:.6e}",
-                    "|x[n] - x[n-1]|": "{:.6e}",
-                }
-            ),
-            use_container_width=True,
-            hide_index=True,
-        )
-
-with st.expander("Explicația algoritmului"):
-    st.markdown(
-        r"""
-        Se pornește de la o valoare `x₀` aleasă în intervalul `[a, b]`. Pentru fiecare
-        iterație se calculează mai întâi punctul Newton intermediar:
-
-        $$y_n = x_n - \frac{f(x_n)}{f'(x_n)}$$
-
-        Apoi se aplică a doua corecție, folosind aceeași derivată evaluată în `x_n`:
-
-        $$x_{n+1} = y_n - \frac{f(y_n)}{f'(x_n)}$$
-
-        Calculul se oprește când:
-
-        $$|x_{n+1} - x_n| < \varepsilon$$
-
-        `a` și `b` delimitează intervalul și sunt folosite pentru validarea lui `x₀`;
-        alegerea unui punct inițial potrivit este importantă pentru convergență.
-        Derivata nu este calculată automat, pentru ca algoritmul să urmeze exact datele
-        din enunț și să permită experimentarea cu diferite expresii.
-        """
+    table = pd.DataFrame(
+        [
+            {
+                "n": row.n,
+                "x[n]": row.x,
+                "f(x[n])": row.fx,
+                "y[n]": row.correction_point,
+                "f(y[n])": row.correction_value,
+                "|x[n] - x[n-1]|": row.difference,
+            }
+            for row in result.iterations
+        ]
     )
+    st.subheader("Tabelul iterațiilor")
+    st.dataframe(
+        table.style.format(
+            {
+                "x[n]": "{:.15g}",
+                "f(x[n])": "{:.6e}",
+                "y[n]": "{:.15g}",
+                "f(y[n])": "{:.6e}",
+                "|x[n] - x[n-1]|": "{:.6e}",
+            }
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+
+
+def render_system_method(modified: bool) -> None:
+    title = "metoda Newton modificată" if modified else "metoda Newton"
+    st.title(f"Sistem neliniar - {title}")
+    st.write(
+        "Aproximarea soluției pentru "
+        "**F(x, y) = 0** și **G(x, y) = 0**."
+    )
+
+    with st.container(border=True):
+        col_f, col_g = st.columns(2)
+        with col_f:
+            f_system_text = st.text_input(
+                "F(x, y)",
+                value="x^2 + y^2 - 1",
+                key=f"f_system_{modified}",
+            )
+        with col_g:
+            g_system_text = st.text_input(
+                "G(x, y)",
+                value="x - y",
+                key=f"g_system_{modified}",
+            )
+
+        col_x0, col_y0, col_eps, col_n = st.columns(4)
+        with col_x0:
+            system_x0 = st.number_input(
+                "Valoarea inițială x₀",
+                value=1.0,
+                format="%.12g",
+                key=f"system_x0_{modified}",
+            )
+        with col_y0:
+            system_y0 = st.number_input(
+                "Valoarea inițială y₀",
+                value=1.0,
+                format="%.12g",
+                key=f"system_y0_{modified}",
+            )
+        with col_eps:
+            system_eps = st.number_input(
+                "Toleranța ε",
+                min_value=1e-15,
+                value=1e-10,
+                format="%.1e",
+                key=f"system_eps_{modified}",
+            )
+        with col_n:
+            system_max_iterations = st.number_input(
+                "Iterații maxime",
+                min_value=1,
+                max_value=10000,
+                value=100,
+                step=1,
+                key=f"system_max_iterations_{modified}",
+            )
+
+        run_system = st.button(
+            "Calculează sistemul",
+            type="primary",
+            width="stretch",
+        )
+
+    st.caption(
+        "Sintaxă: +, -, *, /, ^, paranteze, sqrt, sin, cos, tan, exp, log, abs, pi, e."
+    )
+
+    if not run_system:
+        return
+
+    try:
+        f_expression, f_system = compile_system_expression(f_system_text)
+        g_expression, g_system = compile_system_expression(g_system_text)
+        x = sp.Symbol("x")
+        y = sp.Symbol("y")
+
+        fx_expression = f_expression.diff(x)
+        fy_expression = f_expression.diff(y)
+        gx_expression = g_expression.diff(x)
+        gy_expression = g_expression.diff(y)
+        fx_system = sp.lambdify((x, y), fx_expression, modules=["math"])
+        fy_system = sp.lambdify((x, y), fy_expression, modules=["math"])
+        gx_system = sp.lambdify((x, y), gx_expression, modules=["math"])
+        gy_system = sp.lambdify((x, y), gy_expression, modules=["math"])
+
+        system_arguments = {
+            "f": f_system,
+            "g": g_system,
+            "fx": fx_system,
+            "fy": fy_system,
+            "gx": gx_system,
+            "gy": gy_system,
+            "x0": system_x0,
+            "y0": system_y0,
+            "eps": system_eps,
+            "max_iterations": int(system_max_iterations),
+        }
+        if modified:
+            system_result = modified_newton_system(**system_arguments)
+        else:
+            system_result = newton_system(**system_arguments)
+    except (ValueError, ZeroDivisionError) as error:
+        st.error(str(error))
+        return
+
+    if system_result.converged:
+        st.success(system_result.message)
+    else:
+        st.warning(system_result.message)
+
+    metric_x, metric_y, metric_n = st.columns(3)
+    metric_x.metric("Aproximarea lui x", f"{system_result.x:.15g}")
+    metric_y.metric("Aproximarea lui y", f"{system_result.y:.15g}")
+    metric_n.metric("Iterații efectuate", len(system_result.iterations))
+
+    with st.expander("Derivatele parțiale calculate"):
+        st.latex(rf"\frac{{\partial F}}{{\partial x}} = {sp.latex(fx_expression)}")
+        st.latex(rf"\frac{{\partial F}}{{\partial y}} = {sp.latex(fy_expression)}")
+        st.latex(rf"\frac{{\partial G}}{{\partial x}} = {sp.latex(gx_expression)}")
+        st.latex(rf"\frac{{\partial G}}{{\partial y}} = {sp.latex(gy_expression)}")
+
+    system_table = pd.DataFrame(
+        [
+            {
+                "n": row.n,
+                "x[n]": row.x,
+                "y[n]": row.y,
+                "F(x[n], y[n])": row.f_value,
+                "G(x[n], y[n])": row.g_value,
+                "det(J)": row.determinant,
+                "max(|Δx|, |Δy|)": row.difference,
+            }
+            for row in system_result.iterations
+        ]
+    )
+    st.subheader("Tabelul iterațiilor")
+    st.dataframe(
+        system_table.style.format(
+            {
+                "x[n]": "{:.15g}",
+                "y[n]": "{:.15g}",
+                "F(x[n], y[n])": "{:.6e}",
+                "G(x[n], y[n])": "{:.6e}",
+                "det(J)": "{:.6e}",
+                "max(|Δx|, |Δy|)": "{:.6e}",
+            }
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+
+
+if method == "Rădăcină - metoda combinată":
+    render_root_method()
+elif method == "Sistem - metoda Newton":
+    render_system_method(modified=False)
+else:
+    render_system_method(modified=True)
