@@ -65,6 +65,45 @@ x[n+1] = x[n] - [F(x[n], y[n])*dG/dy0 - G(x[n], y[n])*dF/dy0] / det(J0)
 y[n+1] = y[n] - [dF/dx0*G(x[n], y[n]) - dG/dx0*F(x[n], y[n])] / det(J0)
 ```
 
+## Metoda Jacobi (iterația simplă) pentru sisteme
+
+Pentru un sistem scris sub forma punctului fix `x = F(x, y)`, `y = G(x, y)`,
+aplicația calculează:
+
+```text
+x[n+1] = F(x[n], y[n])
+y[n+1] = G(x[n], y[n])
+```
+
+Calculul se oprește când ambele diferențe dintre iterații succesive sunt mai mici
+decât `eps` sau când se atinge numărul maxim de iterații.
+
+## Metoda Gauss-Seidel pentru sisteme
+
+După prima pereche de valori calculată din `(x0, y0)`, metoda folosește valoarea nouă
+a lui `x` imediat la calculul lui `y`:
+
+```text
+x[n+1] = F(x[n], y[n])
+y[n+1] = G(x[n+1], y[n])
+```
+
+Aceasta o diferențiază de metoda Jacobi, care calculează ambele valori din perechea
+precedentă. Algoritmul urmează inițializarea indicată în materialul furnizat.
+
+## Organizarea codului
+
+Metodele numerice sunt organizate în pachetul `solvers/`:
+
+- fiecare algoritm are propria clasă și propriul modul;
+- `SolverBase` centralizează validarea și evaluarea funcțiilor;
+- `models.py` definește rezultatele și datele iterațiilor.
+
+Funcțiile sunt furnizate la crearea solverului, iar `solve()` primește valorile inițiale
+și criteriile de oprire. `algorithm.py` păstrează importurile vechi pentru compatibilitate.
+Solverul metodei Jacobi este disponibil ca `JacobiSystemSolver`; numele
+`FixedPointSystemSolver` este păstrat ca alias.
+
 ## Teste
 
 ```powershell
