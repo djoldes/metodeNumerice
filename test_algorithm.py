@@ -2,13 +2,20 @@ import unittest
 
 from solvers import (
     CombinedTangentSolver,
+    EulerSolver,
+    EulerHeunSolver,
     FixedPointSystemSolver,
     GaussSeidelSystemSolver,
     JacobiSystemSolver,
+    KHeunSolver,
     ModifiedNewtonSystemSolver,
     NewtonSystemSolver,
 )
-from expressions import compile_expression, compile_system_expression
+from expressions import (
+    compile_expression,
+    compile_system_expression,
+    evaluate_expression_at,
+)
 
 
 class CombinedTangentTests(unittest.TestCase):
@@ -34,6 +41,22 @@ class CombinedTangentTests(unittest.TestCase):
     def test_invalid_tolerance_is_rejected(self):
         with self.assertRaises(ValueError):
             CombinedTangentSolver(lambda x: x, lambda x: 1).solve(x0=0, eps=0)
+
+
+class ExpressionEvaluationTests(unittest.TestCase):
+    def test_evaluates_exact_solution_expression(self):
+        _, exact_solution = compile_expression("exp(x)")
+
+        self.assertAlmostEqual(
+            evaluate_expression_at(exact_solution, 1),
+            2.718281828459045,
+        )
+
+    def test_reports_undefined_exact_solution_value(self):
+        _, exact_solution = compile_expression("log(x)")
+
+        with self.assertRaisesRegex(ValueError, "nu este definita"):
+            evaluate_expression_at(exact_solution, -1, name="Soluția exactă")
 
 
 class NewtonSystemTests(unittest.TestCase):
@@ -163,6 +186,96 @@ class GaussSeidelSystemTests(unittest.TestCase):
         self.assertTrue(result.converged)
         self.assertAlmostEqual(result.x, 1, places=9)
         self.assertAlmostEqual(result.y, 1, places=9)
+
+
+class EulerHeunTests(unittest.TestCase):
+    def test_computes_heun_steps_using_predictor(self):
+        result = EulerHeunSolver(lambda x, y: x + y).solve(
+            x0=0,
+            y0=1,
+            duration=1,
+            steps=2,
+        )
+
+        self.assertEqual(len(result.steps), 2)
+        self.assertAlmostEqual(result.step_size, 0.5)
+        self.assertAlmostEqual(result.steps[0].k1, 1)
+        self.assertAlmostEqual(result.steps[0].k2, 2)
+        self.assertAlmostEqual(result.steps[0].y, 1.75)
+        self.assertAlmostEqual(result.steps[1].k1, 2.25)
+        self.assertAlmostEqual(result.steps[1].k2, 3.875)
+        self.assertAlmostEqual(result.y, 3.28125)
+        self.assertAlmostEqual(result.x, 1)
+
+    def test_rejects_non_positive_or_non_integer_step_count(self):
+        solver = EulerHeunSolver(lambda x, y: y)
+        for steps in (0, -1, 1.5, True):
+            with self.subTest(steps=steps):
+                with self.assertRaises(ValueError):
+                    solver.solve(x0=0, y0=1, duration=1, steps=steps)
+
+    def test_supports_backward_integration(self):
+        result = EulerHeunSolver(lambda x, y: 1).solve(
+            x0=1,
+            y0=2,
+            duration=-1,
+            steps=2,
+        )
+
+        self.assertAlmostEqual(result.x, 0)
+        self.assertAlmostEqual(result.y, 1)
+
+
+class EulerTests(unittest.TestCase):
+    def test_computes_explicit_euler_steps(self):
+        result = EulerSolver(lambda x, y: x + y).solve(
+            x0=0,
+            y0=1,
+            duration=1,
+            steps=2,
+        )
+
+        self.assertEqual(len(result.steps), 2)
+        self.assertAlmostEqual(result.step_size, 0.5)
+        self.assertAlmostEqual(result.steps[0].slope, 1)
+        self.assertAlmostEqual(result.steps[0].x, 0.5)
+        self.assertAlmostEqual(result.steps[0].y, 1.5)
+        self.assertAlmostEqual(result.steps[1].slope, 2)
+        self.assertAlmostEqual(result.steps[1].x, 1)
+        self.assertAlmostEqual(result.y, 2.5)
+
+    def test_rejects_invalid_step_count(self):
+        solver = EulerSolver(lambda x, y: y)
+        for steps in (0, -1, 1.5, True):
+            with self.subTest(steps=steps):
+                with self.assertRaises(ValueError):
+                    solver.solve(x0=0, y0=1, duration=1, steps=steps)
+
+
+class KHeunTests(unittest.TestCase):
+    def test_computes_k_heun_stage_and_weighted_update(self):
+        result = KHeunSolver(lambda x, y: x + y).solve(
+            x0=0,
+            y0=1,
+            duration=1,
+            steps=2,
+        )
+
+        self.assertEqual(len(result.steps), 2)
+        self.assertAlmostEqual(result.steps[0].k1, 1)
+        self.assertAlmostEqual(result.steps[0].k2, 5 / 3)
+        self.assertAlmostEqual(result.steps[0].y, 1.75)
+        self.assertAlmostEqual(result.steps[1].k1, 2.25)
+        self.assertAlmostEqual(result.steps[1].k2, 10 / 3)
+        self.assertAlmostEqual(result.y, 3.28125)
+        self.assertAlmostEqual(result.x, 1)
+
+    def test_rejects_invalid_step_count(self):
+        solver = KHeunSolver(lambda x, y: y)
+        for steps in (0, -1, 1.5, True):
+            with self.subTest(steps=steps):
+                with self.assertRaises(ValueError):
+                    solver.solve(x0=0, y0=1, duration=1, steps=steps)
 
 
 if __name__ == "__main__":

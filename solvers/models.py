@@ -76,3 +76,65 @@ class FixedPointSystemResult:
     iterations: tuple[FixedPointSystemIteration, ...]
     converged: bool
     message: str
+
+
+@dataclass(frozen=True)
+class EulerHeunStep:
+    """Valorile calculate la un pas al metodei Euler-Heun."""
+
+    n: int
+    x: float
+    y: float
+    k1: float
+    k2: float
+
+
+@dataclass(frozen=True)
+class EulerHeunResult:
+    """Aproximarea problemei initiale prin metoda Euler-Heun."""
+
+    x: float
+    y: float
+    step_size: float
+    steps: tuple[EulerHeunStep, ...]
+
+
+@dataclass(frozen=True)
+class EulerStep:
+    """Valorile calculate la un pas al metodei Euler explicite."""
+
+    n: int
+    x: float
+    y: float
+    slope: float
+
+
+@dataclass(frozen=True)
+class EulerResult:
+    """Aproximarea problemei initiale prin metoda Euler explicita."""
+
+    x: float
+    y: float
+    step_size: float
+    steps: tuple[EulerStep, ...]
+
+
+@dataclass(frozen=True)
+class KHeunStep:
+    """Valorile calculate la un pas al metodei K. Heun."""
+
+    n: int
+    x: float
+    y: float
+    k1: float
+    k2: float
+
+
+@dataclass(frozen=True)
+class KHeunResult:
+    """Aproximarea problemei initiale prin metoda K. Heun."""
+
+    x: float
+    y: float
+    step_size: float
+    steps: tuple[KHeunStep, ...]

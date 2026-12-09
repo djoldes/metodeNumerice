@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from math import isfinite
+from typing import Callable
+
 import sympy as sp
 from sympy.parsing.sympy_parser import (
     convert_xor,
@@ -30,6 +33,24 @@ _ALLOWED = {
     "log": sp.log,
     "abs": sp.Abs,
 }
+
+
+def evaluate_expression_at(
+    function: Callable[[float], object],
+    value: float,
+    *,
+    name: str = "Expresia",
+) -> float:
+    """Evalueaza o expresie compilata si raporteaza valorile reale nevalide."""
+    try:
+        result = float(function(value))
+    except (ArithmeticError, TypeError, ValueError) as error:
+        raise ValueError(
+            f"{name} nu este definita pentru x = {value:.15g}."
+        ) from error
+    if not isfinite(result):
+        raise ValueError(f"{name} a devenit infinit sau NaN la x = {value:.15g}.")
+    return result
 
 
 def compile_expression(expression: str):

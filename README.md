@@ -91,6 +91,48 @@ y[n+1] = G(x[n+1], y[n])
 Aceasta o diferențiază de metoda Jacobi, care calculează ambele valori din perechea
 precedentă. Algoritmul urmează inițializarea indicată în materialul furnizat.
 
+## Metoda Euler-Heun pentru ecuații diferențiale
+
+Pentru problema inițială `y' = f(x, y)`, `y(x0) = y0`, integrarea pe intervalul
+`[x0, x0 + T]` se face în `n` pași de lungime `h = T/n`:
+
+```text
+K1 = f(x[i], y[i])
+K2 = f(x[i] + h, y[i] + h*K1)
+y[i+1] = y[i] + h/2 * (K1 + K2)
+```
+
+Aplicația afișează aproximația `y[i]` și valorile intermediare `K1`, `K2` la fiecare pas.
+Pentru comparație, se poate introduce opțional soluția exactă `y(x)`; aceasta este
+evaluată și afișată în aceeași tabelă la fiecare nod.
+
+## Metoda Euler explicită pentru ecuații diferențiale
+
+Pentru problema inițială `y' = f(x, y)`, `y(x0) = y0`, integrarea pe intervalul
+`[x0, x0 + T]` se face în `n` pași de lungime `h = T/n`:
+
+```text
+y[i+1] = y[i] + h*f(x[i], y[i])
+```
+
+Aplicația afișează aproximația `y[i]` și panta evaluată la începutul fiecărui pas.
+Pentru comparație, se poate introduce opțional soluția exactă `y(x)`; aceasta este
+evaluată și afișată în aceeași tabelă la fiecare nod.
+
+## Metoda K. Heun pentru ecuații diferențiale
+
+Pentru problema inițială `y' = f(x, y)`, `y(x0) = y0`, metoda folosește doi
+coeficienți pe fiecare pas:
+
+```text
+K1 = f(x[i], y[i])
+K2 = f(x[i] + 2h/3, y[i] + 2h*K1/3)
+y[i+1] = y[i] + h/4 * (K1 + 3K2)
+```
+
+Aceasta este distinctă de metoda Euler-Heun trapezoidală implementată mai sus.
+Și aici se poate introduce opțional soluția exactă `y(x)` pentru comparație în tabel.
+
 ## Organizarea codului
 
 Metodele numerice sunt organizate în pachetul `solvers/`:
