@@ -10,6 +10,8 @@ from solvers import (
     KHeunSolver,
     ModifiedNewtonSystemSolver,
     NewtonSystemSolver,
+    RungeKutta2Solver,
+    RungeSimpsonSolver,
 )
 
 __all__ = [
@@ -22,4 +24,6 @@ __all__ = [
     "KHeunSolver",
     "ModifiedNewtonSystemSolver",
     "NewtonSystemSolver",
+    "RungeKutta2Solver",
+    "RungeSimpsonSolver",
 ]

@@ -15,6 +15,8 @@ from solvers import (
     KHeunSolver,
     ModifiedNewtonSystemSolver,
     NewtonSystemSolver,
+    RungeKutta2Solver,
+    RungeSimpsonSolver,
 )
 from expressions import (
     compile_expression,
@@ -43,6 +45,8 @@ with st.sidebar:
             "EDO - metoda Euler",
             "EDO - metoda Euler-Heun",
             "EDO - metoda K. Heun",
+            "EDO - metoda Runge-Kutta ordinul 2",
+            "EDO - metoda Runge-Simpson (ordinul 3)",
         ),
         label_visibility="collapsed",
     )
@@ -422,6 +426,278 @@ def render_k_heun() -> None:
                 "y[i]": "{:.15g}",
                 "K₁[i]": "{:.6e}",
                 "K₂[i]": "{:.6e}",
+                "Soluția exactă": "{:.15g}",
+            },
+            na_rep="—",
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+
+
+def render_runge_kutta2() -> None:
+    st.title("Metoda Runge-Kutta de ordinul 2")
+    st.write(
+        "Aproximarea soluției problemei inițiale "
+        "**y' = f(x, y), y(x₀) = y₀**."
+    )
+    st.latex(
+        r"h = \frac{T}{n}, \qquad "
+        r"K_1 = f(x_i, y_i), \qquad "
+        r"K_2 = f\left(x_i + \frac{3h}{4}, "
+        r"y_i + \frac{3h}{4}K_1\right)"
+    )
+    st.latex(r"y_{i+1} = y_i + \frac{h}{3}(K_1 + 2K_2)")
+
+    with st.container(border=True):
+        function_text = st.text_input(
+            "f(x, y)",
+            value="x + y",
+            help="Exemple: y, x + y, sin(x) - y.",
+            key="runge_kutta2_function",
+        )
+        exact_solution_text = st.text_input(
+            "Soluția exactă y(x) (opțional)",
+            placeholder="Exemplu: 2*exp(x) - x - 1",
+            help="Se evaluează în fiecare nod x[i] pentru comparație.",
+            key="runge_kutta2_exact_solution",
+        )
+        col_x0, col_y0, col_duration, col_steps = st.columns(4)
+        with col_x0:
+            x0 = st.number_input(
+                "Valoarea inițială x₀",
+                value=0.0,
+                format="%.12g",
+                key="runge_kutta2_x0",
+            )
+        with col_y0:
+            y0 = st.number_input(
+                "Valoarea inițială y₀",
+                value=1.0,
+                format="%.12g",
+                key="runge_kutta2_y0",
+            )
+        with col_duration:
+            duration = st.number_input(
+                "Intervalul T",
+                value=1.0,
+                format="%.12g",
+                help="Integrarea se face de la x₀ până la x₀ + T.",
+                key="runge_kutta2_duration",
+            )
+        with col_steps:
+            steps = st.number_input(
+                "Numărul de pași n",
+                min_value=1,
+                value=10,
+                step=1,
+                key="runge_kutta2_steps",
+            )
+
+        run = st.button(
+            "Calculează soluția",
+            type="primary",
+            width="stretch",
+            key="run_runge_kutta2",
+        )
+
+    st.caption(
+        "Sintaxă: +, -, *, /, ^, paranteze, sqrt, sin, cos, tan, exp, log, abs, pi, e."
+    )
+
+    if not run:
+        return
+
+    try:
+        expression, function = compile_system_expression(function_text)
+        exact_solution = (
+            compile_expression(exact_solution_text)[1]
+            if exact_solution_text.strip()
+            else None
+        )
+        result = RungeKutta2Solver(function).solve(
+            x0=x0,
+            y0=y0,
+            duration=duration,
+            steps=int(steps),
+        )
+        exact_values = [
+            evaluate_expression_at(exact_solution, row.x, name="Soluția exactă")
+            if exact_solution is not None
+            else None
+            for row in result.steps
+        ]
+    except (ValueError, ZeroDivisionError) as error:
+        st.error(str(error))
+        return
+
+    metric_y, metric_x, metric_h = st.columns(3)
+    metric_y.metric("Aproximarea y(x₀ + T)", f"{result.y:.15g}")
+    metric_x.metric("Punctul final x", f"{result.x:.15g}")
+    metric_h.metric("Pasul h", f"{result.step_size:.6g}")
+
+    st.subheader("Funcția interpretată")
+    st.latex(rf"y' = {sp.latex(expression)}")
+
+    table = pd.DataFrame(
+        [
+            {
+                "i": row.n,
+                "x[i]": row.x,
+                "y[i]": row.y,
+                "K₁[i]": row.k1,
+                "K₂[i]": row.k2,
+                "Soluția exactă": exact_value,
+            }
+            for row, exact_value in zip(result.steps, exact_values)
+        ]
+    )
+    st.subheader("Tabelul aproximațiilor")
+    st.dataframe(
+        table.style.format(
+            {
+                "x[i]": "{:.15g}",
+                "y[i]": "{:.15g}",
+                "K₁[i]": "{:.6e}",
+                "K₂[i]": "{:.6e}",
+                "Soluția exactă": "{:.15g}",
+            },
+            na_rep="—",
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+
+
+def render_runge_simpson() -> None:
+    st.title("Metoda Runge-Simpson (Runge-Kutta de ordinul 3)")
+    st.write(
+        "Aproximarea soluției problemei inițiale "
+        "**y' = f(x, y), y(x₀) = y₀**."
+    )
+    st.latex(
+        r"h = \frac{T}{n}, \qquad "
+        r"K_1 = f(x_i, y_i), \qquad "
+        r"K_2 = f\left(x_i + \frac{h}{2}, y_i + \frac{h}{2}K_1\right)"
+    )
+    st.latex(
+        r"K_3 = f\left(x_i + h, y_i + h(2K_2 - K_1)\right), \qquad "
+        r"y_{i+1} = y_i + \frac{h}{6}(K_1 + 4K_2 + K_3)"
+    )
+
+    with st.container(border=True):
+        function_text = st.text_input(
+            "f(x, y)",
+            value="x + y",
+            help="Exemple: y, x + y, sin(x) - y.",
+            key="runge_simpson_function",
+        )
+        exact_solution_text = st.text_input(
+            "Soluția exactă y(x) (opțional)",
+            placeholder="Exemplu: 2*exp(x) - x - 1",
+            help="Se evaluează în fiecare nod x[i] pentru comparație.",
+            key="runge_simpson_exact_solution",
+        )
+        col_x0, col_y0, col_duration, col_steps = st.columns(4)
+        with col_x0:
+            x0 = st.number_input(
+                "Valoarea inițială x₀",
+                value=0.0,
+                format="%.12g",
+                key="runge_simpson_x0",
+            )
+        with col_y0:
+            y0 = st.number_input(
+                "Valoarea inițială y₀",
+                value=1.0,
+                format="%.12g",
+                key="runge_simpson_y0",
+            )
+        with col_duration:
+            duration = st.number_input(
+                "Intervalul T",
+                value=1.0,
+                format="%.12g",
+                help="Integrarea se face de la x₀ până la x₀ + T.",
+                key="runge_simpson_duration",
+            )
+        with col_steps:
+            steps = st.number_input(
+                "Numărul de pași n",
+                min_value=1,
+                value=10,
+                step=1,
+                key="runge_simpson_steps",
+            )
+
+        run = st.button(
+            "Calculează soluția",
+            type="primary",
+            width="stretch",
+            key="run_runge_simpson",
+        )
+
+    st.caption(
+        "Sintaxă: +, -, *, /, ^, paranteze, sqrt, sin, cos, tan, exp, log, abs, pi, e."
+    )
+
+    if not run:
+        return
+
+    try:
+        expression, function = compile_system_expression(function_text)
+        exact_solution = (
+            compile_expression(exact_solution_text)[1]
+            if exact_solution_text.strip()
+            else None
+        )
+        result = RungeSimpsonSolver(function).solve(
+            x0=x0,
+            y0=y0,
+            duration=duration,
+            steps=int(steps),
+        )
+        exact_values = [
+            evaluate_expression_at(exact_solution, row.x, name="Soluția exactă")
+            if exact_solution is not None
+            else None
+            for row in result.steps
+        ]
+    except (ValueError, ZeroDivisionError) as error:
+        st.error(str(error))
+        return
+
+    metric_y, metric_x, metric_h = st.columns(3)
+    metric_y.metric("Aproximarea y(x₀ + T)", f"{result.y:.15g}")
+    metric_x.metric("Punctul final x", f"{result.x:.15g}")
+    metric_h.metric("Pasul h", f"{result.step_size:.6g}")
+
+    st.subheader("Funcția interpretată")
+    st.latex(rf"y' = {sp.latex(expression)}")
+
+    table = pd.DataFrame(
+        [
+            {
+                "i": row.n,
+                "x[i]": row.x,
+                "y[i]": row.y,
+                "K₁[i]": row.k1,
+                "K₂[i]": row.k2,
+                "K₃[i]": row.k3,
+                "Soluția exactă": exact_value,
+            }
+            for row, exact_value in zip(result.steps, exact_values)
+        ]
+    )
+    st.subheader("Tabelul aproximațiilor")
+    st.dataframe(
+        table.style.format(
+            {
+                "x[i]": "{:.15g}",
+                "y[i]": "{:.15g}",
+                "K₁[i]": "{:.6e}",
+                "K₂[i]": "{:.6e}",
+                "K₃[i]": "{:.6e}",
                 "Soluția exactă": "{:.15g}",
             },
             na_rep="—",
@@ -867,5 +1143,9 @@ elif method == "EDO - metoda Euler-Heun":
     render_euler_heun()
 elif method == "EDO - metoda K. Heun":
     render_k_heun()
+elif method == "EDO - metoda Runge-Kutta ordinul 2":
+    render_runge_kutta2()
+elif method == "EDO - metoda Runge-Simpson (ordinul 3)":
+    render_runge_simpson()
 else:
     render_euler()

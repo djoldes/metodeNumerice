@@ -133,6 +133,33 @@ y[i+1] = y[i] + h/4 * (K1 + 3K2)
 Aceasta este distinctă de metoda Euler-Heun trapezoidală implementată mai sus.
 Și aici se poate introduce opțional soluția exactă `y(x)` pentru comparație în tabel.
 
+## Metoda Runge-Kutta de ordinul 2
+
+Această variantă folosește punctul de evaluare la `3h/4` și actualizarea ponderată:
+
+```text
+K1 = f(x[i], y[i])
+K2 = f(x[i] + 3h/4, y[i] + 3h*K1/4)
+y[i+1] = y[i] + h/3 * (K1 + 2K2)
+```
+
+Metoda este disponibilă separat de Euler-Heun și K. Heun și permite afișarea opțională
+a soluției exacte `y(x)` în tabel.
+
+## Metoda Runge-Simpson (Runge-Kutta de ordinul 3)
+
+Pentru problema inițială `y' = f(x, y)`, fiecare pas calculează:
+
+```text
+K1 = f(x[i], y[i])
+K2 = f(x[i] + h/2, y[i] + h*K1/2)
+K3 = f(x[i] + h, y[i] + h*(2*K2 - K1))
+y[i+1] = y[i] + h/6 * (K1 + 4*K2 + K3)
+```
+
+Aplicația afișează cei trei coeficienți și permite introducerea opțională a soluției
+exacte `y(x)` pentru comparație în tabel.
+
 ## Organizarea codului
 
 Metodele numerice sunt organizate în pachetul `solvers/`:

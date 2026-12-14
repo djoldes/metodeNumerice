@@ -8,6 +8,8 @@ from .gauss_seidel_system import GaussSeidelSystemSolver
 from .k_heun import KHeunSolver
 from .modified_newton_system import ModifiedNewtonSystemSolver
 from .newton_system import NewtonSystemSolver
+from .runge_kutta2 import RungeKutta2Solver
+from .runge_simpson import RungeSimpsonSolver
 
 __all__ = [
     "CombinedTangentSolver",
@@ -19,4 +21,6 @@ __all__ = [
     "KHeunSolver",
     "ModifiedNewtonSystemSolver",
     "NewtonSystemSolver",
+    "RungeKutta2Solver",
+    "RungeSimpsonSolver",
 ]

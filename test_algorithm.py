@@ -10,6 +10,8 @@ from solvers import (
     KHeunSolver,
     ModifiedNewtonSystemSolver,
     NewtonSystemSolver,
+    RungeKutta2Solver,
+    RungeSimpsonSolver,
 )
 from expressions import (
     compile_expression,
@@ -272,6 +274,56 @@ class KHeunTests(unittest.TestCase):
 
     def test_rejects_invalid_step_count(self):
         solver = KHeunSolver(lambda x, y: y)
+        for steps in (0, -1, 1.5, True):
+            with self.subTest(steps=steps):
+                with self.assertRaises(ValueError):
+                    solver.solve(x0=0, y0=1, duration=1, steps=steps)
+
+
+class RungeKutta2Tests(unittest.TestCase):
+    def test_computes_three_quarter_stage_and_weighted_update(self):
+        result = RungeKutta2Solver(lambda x, y: x + y).solve(
+            x0=0,
+            y0=1,
+            duration=1,
+            steps=2,
+        )
+
+        self.assertEqual(len(result.steps), 2)
+        self.assertAlmostEqual(result.steps[0].k1, 1)
+        self.assertAlmostEqual(result.steps[0].k2, 1.75)
+        self.assertAlmostEqual(result.steps[0].y, 1.75)
+        self.assertAlmostEqual(result.steps[1].k1, 2.25)
+        self.assertAlmostEqual(result.steps[1].k2, 3.46875)
+        self.assertAlmostEqual(result.y, 3.28125)
+        self.assertAlmostEqual(result.x, 1)
+
+    def test_rejects_invalid_step_count(self):
+        solver = RungeKutta2Solver(lambda x, y: y)
+        for steps in (0, -1, 1.5, True):
+            with self.subTest(steps=steps):
+                with self.assertRaises(ValueError):
+                    solver.solve(x0=0, y0=1, duration=1, steps=steps)
+
+
+class RungeSimpsonTests(unittest.TestCase):
+    def test_computes_three_stages_and_weighted_update(self):
+        result = RungeSimpsonSolver(lambda x, y: x + y).solve(
+            x0=0,
+            y0=1,
+            duration=1,
+            steps=1,
+        )
+
+        self.assertEqual(len(result.steps), 1)
+        self.assertAlmostEqual(result.steps[0].k1, 1)
+        self.assertAlmostEqual(result.steps[0].k2, 2)
+        self.assertAlmostEqual(result.steps[0].k3, 5)
+        self.assertAlmostEqual(result.steps[0].x, 1)
+        self.assertAlmostEqual(result.y, 10 / 3)
+
+    def test_rejects_invalid_step_count(self):
+        solver = RungeSimpsonSolver(lambda x, y: y)
         for steps in (0, -1, 1.5, True):
             with self.subTest(steps=steps):
                 with self.assertRaises(ValueError):

@@ -138,3 +138,46 @@ class KHeunResult:
     y: float
     step_size: float
     steps: tuple[KHeunStep, ...]
+
+
+@dataclass(frozen=True)
+class RungeKutta2Step:
+    """Valorile calculate la un pas al metodei Runge-Kutta de ordinul 2."""
+
+    n: int
+    x: float
+    y: float
+    k1: float
+    k2: float
+
+
+@dataclass(frozen=True)
+class RungeKutta2Result:
+    """Aproximarea problemei initiale prin metoda Runge-Kutta de ordinul 2."""
+
+    x: float
+    y: float
+    step_size: float
+    steps: tuple[RungeKutta2Step, ...]
+
+
+@dataclass(frozen=True)
+class RungeSimpsonStep:
+    """Valorile calculate la un pas al metodei Runge-Simpson."""
+
+    n: int
+    x: float
+    y: float
+    k1: float
+    k2: float
+    k3: float
+
+
+@dataclass(frozen=True)
+class RungeSimpsonResult:
+    """Aproximarea problemei initiale prin metoda Runge-Simpson."""
+
+    x: float
+    y: float
+    step_size: float
+    steps: tuple[RungeSimpsonStep, ...]
